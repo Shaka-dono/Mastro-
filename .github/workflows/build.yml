@@ -1,0 +1,36 @@
+name: Build Mastro
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Estrai zip
+        run: |
+          ZIP=$(find . -maxdepth 2 -name "*.zip" | head -n1)
+          echo "Zip trovato: $ZIP"
+          rm -rf src_app && unzip -o "$ZIP" -d src_app
+          DIR=$(dirname "$(find src_app -name settings.gradle.kts | head -n1)")
+          echo "APP_DIR=$DIR" >> $GITHUB_ENV
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compila APK
+        run: gradle -p "$APP_DIR" assembleRelease --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mastro-apk
+          path: ${{ env.APP_DIR }}/app/build/outputs/apk/release/*.apk
